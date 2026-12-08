@@ -197,7 +197,15 @@ def center_thickness_bracket(front, rear, radius, row, rules):
              + ct-row['minimum_radial_thickness_mm'],
              rules['minimum_edge_thickness_mm']+rules['edge_thickness_budget_mm']
              + ct-row['edge_thickness_mm'])
-    hi = rules['maximum_center_thickness_mm']-ct_loss
+    hi = min(rules['maximum_center_thickness_mm'],
+             limits.get('maximum_center_thickness_mm',rules['maximum_center_thickness_mm']))-ct_loss
+    maximum = row.get('maximum_radial_thickness')
+    if maximum is not None:
+        allowance = maximum['limit_mm']-maximum['budget_mm']
+        possible_hi = min(hi,ct+allowance-maximum['lower_mm'])
+        hi = min(hi,ct+allowance-maximum['upper_mm'])
+        if hi < lo <= possible_hi:
+            return dict(status='unresolved',axial_floor_mm=lo,maximum_ct_mm=possible_hi)
     required = row['face_distance']['limit_mm']+rules['face_distance_budget_mm']
     def evaluate(value, *, refine=False):
         moved = replace(rear, vertex_mm=front.vertex_mm+value)
