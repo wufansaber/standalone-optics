@@ -33,6 +33,26 @@ def policy():
 
 
 class ManufacturingTests(unittest.TestCase):
+    def test_maximum_center_thickness_applies_to_biconvex_lens(self):
+        p = policy()
+        p['defaults'].update(maximum_center_thickness_mm=2.04, center_thickness_budget_mm=.05)
+        self.assertIn('center_thickness_above_limit', self.codes(audit_manufacturing(singlet(), p)))
+
+    def test_upper_thickness_interior_with_passing_rim(self):
+        model, p = singlet(), policy()
+        for row in model['surface_rows'][:2]:
+            row.update(curvature_mm_inv=0., mechanical_radius_mm=1., aperture_radius_mm=.8)
+        model['surface_rows'][1]['even_coefficients'] = [8., -8.]
+        p['lenses'][0].update(maximum_radial_thickness_mm=4.04, radial_thickness_budget_mm=.05)
+        report = audit_manufacturing(model, p)
+        self.assertIn('radial_thickness_above_limit', self.codes(report))
+        self.assertEqual(report['lenses'][0]['edge_thickness_mm'],2.)
+        peak = report['lenses'][0]['maximum_radial_thickness']
+        self.assertAlmostEqual(peak['witness_radius_mm'],.5**.5,places=2)
+        p['lenses'][0]['maximum_radial_thickness_mm'] = 4.06
+        check = audit_manufacturing(model,p)
+        self.assertLessEqual(check['lenses'][0]['maximum_radial_thickness']['upper_mm']+.05,4.06)
+
     def codes(self, report):
         json.dumps(report, allow_nan=False)
         return {row['code'] for row in report['violations']}
