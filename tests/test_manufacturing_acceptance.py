@@ -43,6 +43,24 @@ def optical_escape():
 
 
 class ManufacturingAcceptanceTests(unittest.TestCase):
+    def test_aspheric_clearance_between_axis_and_rim_needs_a_bound(self):
+        model,rules=pair()
+        for face in model['surface_rows'][:4]:
+            face.update(aperture_radius_mm=.8,mechanical_radius_mm=1.)
+        # Gap = .2 - .4*r² + .4*r⁴. Axis and rim both clear the limit.
+        model['surface_rows'][2].update(even_coefficients=[-.4,.4])
+        rules['defaults']['minimum_air_gap_mm']=.099
+        good=audit_manufacturing(model,rules)
+        gap=good['gaps'][0]
+        self.assertGreaterEqual(gap['clearance_lower_bound_mm'],.099)
+        self.assertAlmostEqual(gap['clearance_upper_bound_mm'],.1,places=7)
+        rules['defaults']['minimum_air_gap_mm']=.101
+        self.assertIn('air_gap_below_limit',self.codes(audit_manufacturing(model,rules)))
+        rules['defaults']['minimum_air_gap_mm']=.1-1e-12
+        unresolved=audit_manufacturing(model,rules)
+        self.assertFalse(unresolved['passed'])
+        self.assertIn('air_gap_unresolved',{v['code'] for v in unresolved['missing']})
+
     def codes(self, report):
         json.dumps(report, allow_nan=False)
         return {row['code'] for row in report['violations']}

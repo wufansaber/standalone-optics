@@ -216,7 +216,7 @@ def _minimum(left, right, radius, offset, samples):
     return float(evaluated[best]), float(candidates[best])
 
 
-def _maximum_thickness(left, right, radius, center, limit):
+def _upper_separation(left, right, radius, center, limit):
     # Coaxial spherical sag slopes are ordered by signed curvature at every r.
     if all(s.conic == 0 and not any(s.even_coefficients) for s in (left, right)):
         rim = center + float(_sag(right, radius)-_sag(left, radius))
@@ -230,7 +230,7 @@ def _maximum_thickness(left, right, radius, center, limit):
         # Linear-interpolant remainder, with a roundoff allowance in mm.
         upper = lower + curvature*(radius/n)**2/8 + 1.e-10
         if not math.isfinite(upper):
-            raise ValueError('Nonfinite full-radius thickness bound')
+            raise ValueError('Nonfinite full-radius separation bound')
         if lower > limit or upper <= limit:
             break
     return lower, upper, float(radii[i])
@@ -464,7 +464,7 @@ def _audit_manufacturing(model, policy=None, *, ct_brackets=False):
                 issue('missing','maximum_thickness_domain_missing','Upper thickness limit requires both full stock radii',
                       lens=number)
             else:
-                low,high,r = _maximum_thickness(surfaces[a-1],surfaces[b-1],ra,center,ceiling-budget)
+                low,high,r = _upper_separation(surfaces[a-1],surfaces[b-1],ra,center,ceiling-budget)
                 row['maximum_radial_thickness'] = dict(lower_mm=low,upper_mm=high,witness_radius_mm=r,
                                                         budget_mm=budget,limit_mm=ceiling)
                 if low+budget > ceiling:
@@ -530,7 +530,23 @@ def _audit_manufacturing(model, policy=None, *, ct_brackets=False):
             if minimum < 0.:
                 issue('violations', 'solid_intersection', 'Solids intersect within their common physical radius',
                       left_lens=left['lens'], right_lens=right['lens'], value=minimum, radius_mm=at, limit=0.)
+            def clearance_bounds(floor):
+                # Reverse the two faces to turn the maximum into a minimum.
+                low, high, witness = _upper_separation(surfaces[b-1], surfaces[a-1], radius, -gap, -floor)
+                upper = min(minimum, -low)
+                lower = min(-high, upper)
+                row.update(clearance_lower_bound_mm=lower, clearance_upper_bound_mm=upper,
+                           clearance_witness_radius_mm=at if minimum <= -low else witness)
+                return lower, upper
+
             if right['lens'] != left['lens']+1:
+                lower, upper = clearance_bounds(0.)
+                if minimum >= 0. and upper < 0.:
+                    issue('violations','solid_intersection','Extended solids intersect',left_lens=left['lens'],
+                          right_lens=right['lens'],value=upper,radius_mm=row['clearance_witness_radius_mm'])
+                elif lower < 0. <= upper:
+                    issue('missing','solid_clearance_unresolved','Full-radius solid nonintersection is unresolved',
+                          left_lens=left['lens'],right_lens=right['lens'])
                 continue
             intermediate = indices[:, a:b]
             if intermediate.size and not np.allclose(intermediate, ambient, rtol=0., atol=1e-12):
@@ -555,9 +571,14 @@ def _audit_manufacturing(model, policy=None, *, ct_brackets=False):
             if required is None:
                 issue('missing', 'air_gap_limit_missing', 'Configure minimum physical air separation',
                       left_lens=left['lens'], right_lens=right['lens'])
-            elif minimum-budget < required:
-                issue('violations', 'air_gap_below_limit', 'Air separation less budget misses limit',
-                      left_lens=left['lens'], right_lens=right['lens'], value=minimum-budget, limit=required)
+            else:
+                lower, upper = clearance_bounds(required+budget)
+                if upper < required+budget:
+                    issue('violations', 'air_gap_below_limit', 'Air separation less budget misses limit',
+                          left_lens=left['lens'], right_lens=right['lens'], value=upper-budget, limit=required)
+                elif lower < required+budget:
+                    issue('missing', 'air_gap_unresolved', 'Full-radius clearance bounds straddle the minimum air gap',
+                          left_lens=left['lens'], right_lens=right['lens'], lower_mm=lower, upper_mm=upper)
             if ra is None or rb is None:
                 continue
             rim = float(gap+_sag(surfaces[b-1], rb)-_sag(surfaces[a-1], ra))
