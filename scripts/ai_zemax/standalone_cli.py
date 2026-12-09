@@ -82,6 +82,9 @@ def evaluate_optional(model, report, args):
                 try:
                     entry.update(calculate_mtf(system, field, samples=args.mtf_samples, wave=wave,
                                                method=args.mtf_method,
+                                               image_samples=args.huygens_image_samples,
+                                               image_delta_um=args.huygens_image_delta_um,
+                                               device=args.huygens_device,
                                                maximum_frequency_lpmm=args.mtf_max_frequency),
                                  status='calculated')
                 except (ValueError, RuntimeError, np.linalg.LinAlgError) as error:
@@ -130,6 +133,8 @@ def write_field_plots(system, aberrations, report, args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    skill_version = (Path(__file__).resolve().parents[2] / 'VERSION').read_text(encoding='ascii').strip()
+    parser.add_argument('--version', action='version', version=f'standalone-optics {skill_version}')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--model',type=Path,help='Text ZMX or normalized prescription JSON')
     source.add_argument('--demo',action='store_true',help='Run the self-contained synthetic singlet')
@@ -141,8 +146,14 @@ def main(argv=None):
     parser.add_argument('--aberrations', action='store_true', help='Evaluate axial and lateral color, ray fans, field curvature, astigmatism, and distortion')
     parser.add_argument('--fan-samples', type=int, default=101, help='Odd number of samples per transverse ray fan')
     parser.add_argument('--mtf', action='store_true', help='Calculate image-space MTF curves')
-    parser.add_argument('--mtf-method', choices=('auto', 'fft', 'geometric'), default='auto',
-                        help='Automatically select a method, or request scalar FFT or geometric MTF')
+    parser.add_argument('--mtf-method', choices=('auto', 'fft', 'geometric', 'huygens'), default='auto',
+                        help='Auto (FFT/geometric) or an explicit MTF method')
+    parser.add_argument('--huygens-image-samples', choices=(64,128,256,512,1024), type=int,
+                        help='Huygens detector pixels per axis (default 128)')
+    parser.add_argument('--huygens-image-delta-um', type=float,
+                        help='Huygens detector pitch in micrometres (default 0 for automatic)')
+    parser.add_argument('--huygens-device', choices=('auto','cpu','gpu'),
+                        help='Wavelet gridding device (default auto)')
     parser.add_argument('--mtf-max-frequency', type=float, help='Override the maximum image frequency in lp/mm')
     parser.add_argument('--mtf-samples', type=int, default=256, help='Even pupil grid size per MTF axis')
     parser.add_argument('--mtf-all-waves', action='store_true', help='Include every monochromatic MTF curve as well as the polychromatic curve')
@@ -158,6 +169,9 @@ def main(argv=None):
     parser.add_argument('--meniscus-ct-brackets', action='store_true',
                         help='Bound the minimum CT of each isolated meniscus at fixed face shapes and OD')
     args = parser.parse_args(argv)
+    if args.mtf_method != 'huygens' and any(v is not None for v in (
+            args.huygens_image_samples, args.huygens_image_delta_um, args.huygens_device)):
+        parser.error('Huygens detector and device options require --mtf-method huygens')
     if args.meniscus_ct_brackets and not (args.manufacturing_only and args.manufacturing_policy):
         parser.error('--meniscus-ct-brackets requires --manufacturing-only and a project --manufacturing-policy')
     paths = [path.resolve() for path in (args.model,args.out,args.neutral_out,args.manufacturing_policy)
@@ -225,6 +239,7 @@ def main(argv=None):
                 report['manufacturing_policy_file_sha256'] = hashlib.sha256(policy_raw).hexdigest()
             if args.neutral_out:
                 write_json(args.neutral_out,model)
+        report['skill_version'] = skill_version
         if args.out:
             write_json(args.out,report)
             print(f"{report['status']} | {args.out}")

@@ -41,6 +41,43 @@ class IdealOptics:
 
 
 class DiffractionTests(unittest.TestCase):
+    def test_huygens_common_image_and_monochromatic_selection(self):
+        from ai_zemax.standalone_mtf_workflow import calculate_mtf
+        system = IdealOptics()
+        freq = 1 / (.003 * 2)
+        options = dict(method='huygens', samples=128, maximum_frequency_lpmm=freq,
+                       image_samples=256, image_delta_um=.6, device='cpu')
+        combined = calculate_mtf(system, [0, 0], **options)
+        fraction = freq / (.4 / .00055)
+        airy = (2 / np.pi) * (np.arccos(fraction) - fraction*np.sqrt(1-fraction**2))
+        self.assertEqual(combined['method'], 'scalar_huygens_image_plane')
+        self.assertAlmostEqual(combined['tangential'][-1], airy, delta=.008)
+        self.assertLess(combined['sagittal'][-1], .004)
+        for wave in (0, 1):
+            mono = calculate_mtf(system, [0, 0], wave=wave, **options)
+            self.assertAlmostEqual(mono['sagittal'][-1], airy, delta=.008)
+            self.assertEqual(mono['wave_indices'], [wave])
+
+    def test_huygens_cpu_and_available_gpu_against_direct_sum(self):
+        from ai_zemax.huygens import wavelet_image
+        from ai_zemax.huygens_opencl import GPUUnavailable
+        rng = np.random.default_rng(307)
+        k = rng.uniform(-190, 190, (200, 2))
+        weights = rng.normal(size=200) + 1j*rng.normal(size=200)
+        x = (np.arange(64)-32)*.002
+        reference = abs(np.exp(2j*np.pi*np.outer(x,k[:,1])) @
+                        (weights[:,None] * np.exp(2j*np.pi*np.outer(k[:,0],x))))**2
+        for device in ('cpu','gpu'):
+            with self.subTest(device=device):
+                try:
+                    psf, backend = wavelet_image(k, weights, 64, .002, device, lambda: None)
+                except GPUUnavailable as exc:
+                    if device == 'gpu':
+                        self.skipTest(str(exc))
+                    raise
+                self.assertIn(device.upper(), backend)
+                self.assertLess(abs(psf-reference).max(), reference.max()*1e-8)
+
     def setUp(self):
         self.optics = IdealOptics()
         fraction = np.linspace(0.0, 1.0, 101)

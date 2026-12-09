@@ -7,15 +7,23 @@ from .standalone_mtf_geometric import geometric_mtf
 
 
 def calculate_mtf(system, field_xy, *, samples=256, wave=None, method='auto',
-                  maximum_frequency_lpmm=None):
+                  maximum_frequency_lpmm=None, image_samples=None, image_delta_um=None, device=None):
     """Use diffraction FFT for resolved wavefronts and ray MTF for severe blur."""
-    if method not in ('auto', 'fft', 'geometric'):
-        raise ValueError('Choose auto, fft, or geometric MTF')
+    if method not in ('auto', 'fft', 'geometric', 'huygens'):
+        raise ValueError('Choose auto, fft, geometric, or huygens MTF')
     frequency = None
     if maximum_frequency_lpmm is not None:
         if not np.isfinite(maximum_frequency_lpmm) or maximum_frequency_lpmm <= 0.:
             raise ValueError('MTF maximum frequency must be finite and positive')
         frequency = np.linspace(0., maximum_frequency_lpmm, 101)
+    if method == 'huygens':
+        from .huygens import diffraction_mtf as huygens_mtf
+        return huygens_mtf(system, field_xy, samples, frequency,
+                           128 if image_samples is None else image_samples,
+                           0.0 if image_delta_um is None else image_delta_um,
+                           'auto' if device is None else device, wave=wave)
+    if any(v is not None for v in (image_samples, image_delta_um, device)):
+        raise ValueError('Detector sampling and device apply to Huygens MTF')
     kwargs = dict(samples=samples, wave=wave, frequency_lpmm=frequency)
     if method == 'geometric':
         return geometric_mtf(system, field_xy, **kwargs)

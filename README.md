@@ -1,5 +1,7 @@
 # standalone-optics
 
+**独立技能 v1.0.0** 新增固定像面 Huygens MTF，可用 CPU 或 OpenCL GPU 计算。用 `python scripts/standalone_optics.py --version` 查看安装版本，计算报告也会记录 `skill_version`。[Huygens 用法](references/huygens-mtf.md) · [按版本安装与更新](references/install-and-use.md#版本管理)
+
 用于 Codex 的成像光学设计与独立验证技能。从项目规格出发，建立候选结构、优化实光线像质，并按统一口径复核。适用于物镜、相机镜头、中继与投影、望远成像和变焦等项目的设计规划。具体结构由可表达该模型的求解器计算。
 
 新增[六项可运行算法升级](references/algorithm-suite.md)：动态最坏点交换、复用实光线与流式QR、焦点跨度线性规模表达、约束消元、材料/几何分支预算以及误差场景优化。[14片复消色差实测与新版Zemax/MF](examples/algorithm-suite-green8/README.md)公开固定输入、运行命令、完整验收、失败探针和同预算对照，原始案例文件保持原字节。

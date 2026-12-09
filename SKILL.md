@@ -1,15 +1,21 @@
 ---
 name: standalone-optics
+metadata:
+  version: "1.0.0"
 description: Plan, initialize, optimize, and verify geometric imaging systems with project manufacturing boundaries (成像光学设计、初始结构、镜头优化、加工边界、实体避碰、独立光线追迹、波前、像差、同处方复核). Use for new designs, redesigns, or independent checks. The standalone backend handles supported coaxial sequential refractive models and finite-conjugate seed screening. Route other geometries to a compatible solver.
 ---
 
 # 成像光学设计与独立验证
+
+用 `python scripts/standalone_optics.py --version` 核对独立技能版本。复算同轴顺序折射系统的固定像面衍射 MTF 时，可按[Huygens 选项与采样验证](references/huygens-mtf.md)选择标量 Huygens、CPU 或 OpenCL GPU。
 
 从任务类型选择路径。新设计和结构重构按[通用成像光学设计方法](references/imaging-design-method.md)执行。已有处方的计算和同处方对照按下列独立验证流程执行。跨电脑安装见[安装与使用](references/install-and-use.md)。
 
 发现两面同向弯曲或非球面可能形成弯月时，在配置中写入有来源的 `meniscus` 厚径比、绝对厚度和损失预算。以完整成品外径求两面之间的最短实体距离。缺少外径、条件或收敛证据的弯月片不得进入合格候选。见[弯月片加工条件](references/manufacturing-boundaries.md#弯月片加工条件)。
 
 同一镜筒采用平端隔圈时，把整组装配外径、延伸后玻璃边厚上限及厚度预算写入 `extended_edges`。按磨台前完整外径检查每片玻璃，再检查两面可由去料磨出的平台、倒角后剩余厚度和实际接触带。先重分配光焦度解决夹在两大片间的强负小片，再冻结镜片外径与隔圈。
+
+多色在同一像面合成或需跨通道定位时，按[多色共同像面的评价函数](references/shared-image-reference.md)保留谱间相对倾斜和离焦。使用 Optiwork OPDX 时，在实际提交优化的入口检查分组，重开后核对原生参考。验收时再复核全谱像点跨度及共像面的多色 S/T MTF。
 
 ## 从规格建立和优化设计
 
@@ -61,3 +67,14 @@ description: Plan, initialize, optimize, and verify geometric imaging systems wi
 显微成像及高精度球面、非球面、反射镜任务，先读[显微加工与结构约束](references/microscope-manufacturing-constraints.md)，按其[项目登记表](references/microscope-constraint-register.example.json)逐片、逐面、逐接口分配有来源的限值。球面检查半径/曲率、面形、粗糙度、楔角与定心；非球面追加偏离、名义斜率与斜率误差、空间频率及检测基准；反射镜追加折返包络、镀后面形、支承/重力/热和反射波前预算。区分教材参考、供应商能力和项目验收限值，不自动套用统一高精度数值。
 
 把当前运行时支持的几何项写入 `manufacturing_policy`；登记表本身不能传给该参数。其余用兼容后端或证据检查，缺失项保持 `incomplete`。名义面形斜率不等于制造斜率误差；面形 PV/RMS、粗糙度、反射波前和系统波前分别报告。此规则覆盖反射镜评审，不扩展当前折射追迹内核的计算范围。
+
+
+## 自动优化的加工约束与完成审核
+
+检查显微物镜的盖片、浸没介质和工作距离时读[显微镜结构限制](references/microscope-structure-limits.md)。有明确机械外径的球面镜片可按[厚度配置示例](references/meniscus-thickness-boundaries.md)用 [check_manufacturing.py](scripts/check_manufacturing.py)筛查。对常规磨抛件的加工轮廓、口径及装配风险，使用[工艺筛查说明](references/optical-manufacturing-guards.md)与 [optical_process_screen.py](scripts/optical_process_screen.py)。
+
+面向制造接纳的自动优化先建立可执行的项目加工配置，再搜索像质；每个候选、局部步长和最终导出处方都执行同一硬门槛。按[自动优化加工约束与后审](references/automatic-manufacturing-review.md)核查实际OD、全径厚度/最短薄壁、间隙与公差预算、曲面与材料、支承和补偿器。未声明或求解器不能执行的条件保留为未完成，不能靠降低检查口径、删除约束或改用另一工具绕过。缺少制造资料时仍可运行明确标记的光学探索与排序，但不称为可加工设计。
+
+优化结束后独立重开最终文件，审核可加工性与光学/结构合理性，列出实际值、限值、余量、最坏位置及缺项；不以总MF下降、名义像差达标或粗采样几何检查替代后审。发现违反条件则拒绝候选并修复/重新优化。按项目要求进行公差灵敏度和Monte Carlo，报告补偿行程、全部失败样本与良率分母。用户指定计算软件时，优化、审核及公差计算沿用该软件/API；不支持的物理量明确报告，不能静默换后端。
+
+用户指定计算软件/API时，计算、优化及验证沿用该软件/API；不能用技能默认脚本静默替代。对照时保留采样、参考及制造状态的实际差异。

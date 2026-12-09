@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from test_standalone_mtf import IdealOptics
+from tests.test_standalone_mtf import IdealOptics
 from ai_zemax.standalone_mtf_geometric import geometric_mtf
 
 

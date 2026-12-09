@@ -1,5 +1,11 @@
 # 安装与使用
 
+## 版本管理
+
+本技能从 `1.0.0` 开始独立编号。正式发布使用 `v主版本.次版本.修订号` 的 Git 标签。不兼容的接口变更增加主版本，向后兼容的功能增加次版本，兼容修复增加修订号。发布时同步根目录的 `VERSION` 与 `SKILL.md` 的 `metadata.version`，回归通过后在同一主线提交打标签。
+
+已安装 Git 副本可运行 `git fetch --tags origin` 查看更新，再用 `git switch --detach v1.0.0` 切换到指定版本。文件夹安装可从[版本标签](https://github.com/wufansaber/standalone-optics/tags)下载对应源码包。先保存本机自行修改的文件，再更新技能目录。在技能目录运行 `python scripts/standalone_optics.py --version` 核对安装结果。
+
 ## 在另一台电脑安装
 
 1. 将完整的 `standalone-optics` 文件夹复制到 Codex 的 `skills` 目录。默认 Windows 目录为 `%USERPROFILE%\.codex\skills`，macOS 和 Linux 为 `~/.codex/skills`。如果已设置 `CODEX_HOME`，使用其中的 `skills` 目录。复制后应能直接找到 `skills/standalone-optics/SKILL.md`。

@@ -1,0 +1,22 @@
+{
+  "diameter_scaled_thickness": {
+    "supported_min_diameter_mm": 5.0,
+    "supported_max_diameter_mm": 50.0,
+    "center_floor_mm": 1.5,
+    "center_fraction": 0.1,
+    "face_floor_mm": 1.5,
+    "face_fraction": 0.08,
+    "diameter_break_mm": 20.0,
+    "radial_floor_small_mm": 1.5,
+    "radial_floor_large_mm": 2.0
+  },
+  "min_optical_edge_reserve_mm": 0.5,
+  "max_clear_to_mechanical_diameter_ratio": 0.95,
+  "process_min_abs_radius_over_diameter": 0.7,
+  "min_blank_edge_mm": 0.7,
+  "blank_diameter_add_mm": 1.0,
+  "scope": "显微镜方面：本10X实例的保守工程分配示例，非跨项目默认或供应商保证",
+  "min_center_mm": 1.0,
+  "min_finished_mm": 1.0,
+  "process_profile_id": "EXAMPLE_ONLY_MICROSCOPE_MENISCUS_V2"
+}
