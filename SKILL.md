@@ -1,7 +1,7 @@
 ---
 name: standalone-optics
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 description: Plan, initialize, optimize, and verify geometric imaging systems with project manufacturing boundaries (成像光学设计、初始结构、镜头优化、加工边界、实体避碰、独立光线追迹、波前、像差、同处方复核). Use for new designs, redesigns, or independent checks. The standalone backend handles supported coaxial sequential refractive models and finite-conjugate seed screening. Route other geometries to a compatible solver.
 ---
 
@@ -23,6 +23,8 @@ description: Plan, initialize, optimize, and verify geometric imaging systems wi
 2. 用一阶模型生成多个可行结构，保留不同组功率、光阑位置和镜组布局。重构已有处方时，以同一基准面上的光线映射为参照，先恢复成像、通光和实体间隙，再恢复像质。
 3. 先做低采样可行性和像质粗筛，再精修入围结构。锁定已有硬约束，用精确实光线重算候选。最后独立加密视场、波长和瞳面，复核最坏工况、实体几何及项目要求的公差。
 4. 按[验证记录](references/validated-scope.md)选求解器。独立 NumPy 内核用于受支持的同轴顺序折射模型。离轴、反射、自由曲面、多构型或其他超出范围的模型，调用能够完整表示相关特性的求解器。当前没有适用求解器时，交付一阶结构和待验证项，并标明完成阶段。
+
+高 NA、宽场或有实体光阑时，可用 Off 快筛，入围后按[光线瞄准与实际通光瞳](references/imaging-design-method.md#光线瞄准与实际通光瞳)在同一处方上用 Real 复排并验收。带配套筒镜的设计按[无穷远段检查](references/microscope-structure-limits.md#无穷远段与配套筒镜)分开评价同一物点的准直度、各场主光线方向和组合像质。
 
 候选的接受和回退使用硬几何门槛，复核完整机械径向域和内部极值。用户要求全球面时，逐面锁定圆锥常数和全部非球面项为零。通光口径扩大后重新检查实体和支承域。原项目的 0.30 mm 空气隙、厚度分档和限定材料分别保留在原项目配置，跨项目按实际工艺选择。输出光学、名义几何、安装路径及制造验收各自的完成状态。
 

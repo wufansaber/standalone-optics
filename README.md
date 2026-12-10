@@ -1,5 +1,7 @@
 # standalone-optics
 
+**v1.1.0** 加入异径镜片延伸轮廓与磨台检查，并补充 Off 快筛、Real 复排、实际切瞳和物镜至筒镜无穷远段的设计原则。[版本下载](https://github.com/wufansaber/standalone-optics/releases/tag/v1.1.0) · [设计方法](references/imaging-design-method.md#光线瞄准与实际通光瞳) · [制造审核](references/automatic-manufacturing-review.md#成品结构判定的反例复核)
+
 **独立技能 v1.0.0** 新增固定像面 Huygens MTF，可用 CPU 或 OpenCL GPU 计算。用 `python scripts/standalone_optics.py --version` 查看安装版本，计算报告也会记录 `skill_version`。[Huygens 用法](references/huygens-mtf.md) · [按版本安装与更新](references/install-and-use.md#版本管理)
 
 用于 Codex 的成像光学设计与独立验证技能。从项目规格出发，建立候选结构、优化实光线像质，并按统一口径复核。适用于物镜、相机镜头、中继与投影、望远成像和变焦等项目的设计规划。具体结构由可表达该模型的求解器计算。

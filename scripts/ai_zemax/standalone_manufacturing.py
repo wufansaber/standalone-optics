@@ -7,6 +7,7 @@ from numpy.polynomial import Polynomial
 
 from .standalone import Surface
 from .standalone_meniscus import center_thickness_bracket, shape, thickness_interval
+from .solid_extensions import review_interface, validate_extension_policy
 
 
 _LIMITS = {
@@ -43,7 +44,8 @@ def _policy(value, count):
         return {}, {}, None, False, 1., 1025
     if not isinstance(value, dict) or value.keys() - {
             'schema_version', 'defaults', 'surfaces', 'lenses', 'all_spherical',
-            'ambient_index', 'radial_samples', 'policy_id', 'sources', 'notes', 'meniscus','spacer_seats','extended_edges'}:
+            'ambient_index', 'radial_samples', 'policy_id', 'sources', 'notes', 'meniscus','spacer_seats','extended_edges',
+            'interface_extensions'}:
         raise ValueError('Unknown or malformed manufacturing policy')
     if type(value.get('schema_version', 1)) is not int or value.get('schema_version', 1) != 1:
         raise ValueError('Unsupported manufacturing schema_version')
@@ -59,6 +61,8 @@ def _policy(value, count):
             raise ValueError('Unknown or malformed meniscus policy')
         for key, number in rules.items():
             _number(number, 'meniscus.'+key, positive=not key.endswith('budget_mm'))
+    if 'interface_extensions' in value:
+        validate_extension_policy(value['interface_extensions'])
     defaults = _limits(value.get('defaults', {}), 'defaults')
     overrides = value.get('surfaces', {})
     if not isinstance(overrides, dict):
@@ -470,6 +474,7 @@ def _audit_manufacturing(model, policy=None, *, ct_brackets=False):
                 issue('violations','meniscus_face_distance_below_limit','Closest faces miss the required thickness',lens=number,**row['face_distance'])
             elif nearest['lower_mm'] < floor+loss:
                 issue('missing','meniscus_face_distance_unresolved','Distance bounds straddle the required thickness',lens=number,**row['face_distance'])
+    pending_extensions = set((policy or {}).get('interface_extensions', {}))
     for position, left in enumerate(report['lenses']):
         for right in report['lenses'][position+1:]:
             a, b = left['rear_surface'], right['front_surface']
@@ -489,6 +494,9 @@ def _audit_manufacturing(model, policy=None, *, ct_brackets=False):
             report['gaps'].append(row)
             if minimum < 0.:
                 issue('violations', 'solid_intersection', 'Solids intersect within their common physical radius',
+                      left_lens=left['lens'], right_lens=right['lens'], value=minimum, radius_mm=at, limit=0.)
+            elif minimum == 0.:
+                issue('violations', 'solid_contact', 'Separate glass bodies touch within their common physical radius',
                       left_lens=left['lens'], right_lens=right['lens'], value=minimum, radius_mm=at, limit=0.)
             if right['lens'] != left['lens']+1:
                 continue
@@ -520,6 +528,18 @@ def _audit_manufacturing(model, policy=None, *, ct_brackets=False):
                       left_lens=left['lens'], right_lens=right['lens'], value=minimum-budget, limit=required)
             if ra is None or rb is None:
                 continue
+            pair = dict(left_lens=left['lens'], right_lens=right['lens'])
+            pending_extensions.discard(f"{left['lens']}:{right['lens']}")
+            extension = review_interface(surfaces[a-1], surfaces[b-1], ra, rb, policy, **pair)
+            row['extension'] = extension
+            if extension['status'] == 'failed':
+                issue('violations', 'interface_extension_failed',
+                      'Specified mounting extension fails its clearance requirement', **pair)
+            elif extension['status'] == 'incomplete' and (
+                    extension['basis'] == 'specified_mount_radius' or extension['geometry_status'] != 'separated'):
+                issue('missing', 'interface_extension_unresolved',
+                      'The adjacent parent-face extensions require a resolved mounting profile', **pair)
+                report['eligible'] = False
             rim = float(gap+_sag(surfaces[b-1], rb)-_sag(surfaces[a-1], ra))
             row['separate_rim_axial_gap_mm'] = rim
             required, budget, owner = interface_limit('minimum_rim_gap_mm', 'rim_gap_budget_mm')
@@ -531,6 +551,11 @@ def _audit_manufacturing(model, policy=None, *, ct_brackets=False):
             elif rim-budget < required:
                 issue('violations', 'rim_gap_below_limit', 'Separate mechanical-rim axial clearance misses limit',
                       left_lens=left['lens'], right_lens=right['lens'], value=rim-budget, limit=required)
+    for key in sorted(pending_extensions):
+        issue('missing', 'interface_extension_not_reviewed',
+              'Declared extension has no auditable separated ambient interface with both mechanical radii',
+              lens_pair=key)
+        report['eligible'] = False
     if policy and 'extended_edges' in policy:
         from .standalone_extended_edges import audit_extended_edges
         report['extended_edges'] = audit_extended_edges(
