@@ -1,8 +1,8 @@
 ---
 name: standalone-optics
 metadata:
-  version: "1.1.0"
-description: Plan, initialize, optimize, and verify geometric imaging systems with project manufacturing boundaries (成像光学设计、初始结构、镜头优化、加工边界、实体避碰、独立光线追迹、波前、像差、同处方复核). Use for new designs, redesigns, or independent checks. The standalone backend handles supported coaxial sequential refractive models and finite-conjugate seed screening. Route other geometries to a compatible solver.
+  version: "1.1.1"
+description: Plan, initialize, optimize, and verify geometric imaging systems with project manufacturing boundaries including Optiwork manufacturing reviews and tolerance analysis (成像光学设计、初始结构、镜头优化、加工边界、实体避碰、独立光线追迹、波前、像差、同处方复核). Use for new designs, redesigns, or independent checks. The standalone backend handles supported coaxial sequential refractive models and finite-conjugate seed screening. Route other geometries to a compatible solver.
 ---
 
 # 成像光学设计与独立验证
@@ -63,6 +63,10 @@ description: Plan, initialize, optimize, and verify geometric imaging systems wi
 ## 方法案例
 
 结构调整、分级优化、同处方复核和显式工程边界的实际应用见 [UV355 5 mm 案例](examples/uv355-5mm/README.md)。案例区分已验证的名义性能和待完成的制造验收，处方保持私有。
+
+## Optiwork 制造审查与公差
+
+使用 Optiwork 复核非球面、平台倒角后的成品薄壁、隔圈通光、单片调焦和像高漂移时，按[制造审查和公差分析](references/optiwork-review.md)核对版本、真实面号和补偿范围。对导出的 JSON 可用 [check_optiwork_review.py](scripts/check_optiwork_review.py) 检查配对、数值界和样本分母。分开报告名义检查、有限采样、无效及超限试次和待验证的装配条件。
 
 ## 显微高精度加工、公差与反射镜评审
 

@@ -1,5 +1,7 @@
 # standalone-optics
 
+**v1.1.1** 新增 [Optiwork 制造审查和公差分析](references/optiwork-review.md)，支持检查非球面、成品面距、内孔采样和单片补偿记录。附[离线 JSON 检查脚本](scripts/check_optiwork_review.py)及合成测试。[版本下载](https://github.com/wufansaber/standalone-optics/releases/tag/v1.1.1)。
+
 **v1.1.0** 加入异径镜片延伸轮廓与磨台检查，并补充 Off 快筛、Real 复排、实际切瞳和物镜至筒镜无穷远段的设计原则。[版本下载](https://github.com/wufansaber/standalone-optics/releases/tag/v1.1.0) · [设计方法](references/imaging-design-method.md#光线瞄准与实际通光瞳) · [制造审核](references/automatic-manufacturing-review.md#成品结构判定的反例复核)
 
 **独立技能 v1.0.0** 新增固定像面 Huygens MTF，可用 CPU 或 OpenCL GPU 计算。用 `python scripts/standalone_optics.py --version` 查看安装版本，计算报告也会记录 `skill_version`。[Huygens 用法](references/huygens-mtf.md) · [按版本安装与更新](references/install-and-use.md#版本管理)
