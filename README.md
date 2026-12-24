@@ -1,5 +1,7 @@
 # standalone-optics
 
+**v1.2.0** 加入[傅里叶面与切瞳波前复核](references/fourier-pupil.md)和[逐面赛德像差预算](references/seidel-budget.md)，提供合成中继示例与回归测试。新增[高 NA 共用物镜和多重结构](references/uv266-multiconfiguration-review.md)及[装调公差复核](references/prescription-tolerance.md)说明。[下载 v1.2.0](https://github.com/wufansaber/standalone-optics/releases/tag/v1.2.0)
+
 **v1.1.1** 新增 [Optiwork 制造审查和公差分析](references/optiwork-review.md)，支持检查非球面、成品面距、内孔采样和单片补偿记录。附[离线 JSON 检查脚本](scripts/check_optiwork_review.py)及合成测试。[版本下载](https://github.com/wufansaber/standalone-optics/releases/tag/v1.1.1)。
 
 **v1.1.0** 加入异径镜片延伸轮廓与磨台检查，并补充 Off 快筛、Real 复排、实际切瞳和物镜至筒镜无穷远段的设计原则。[版本下载](https://github.com/wufansaber/standalone-optics/releases/tag/v1.1.0) · [设计方法](references/imaging-design-method.md#光线瞄准与实际通光瞳) · [制造审核](references/automatic-manufacturing-review.md#成品结构判定的反例复核)
@@ -64,6 +66,8 @@ python -m pip install "numpy>=1.26,<3"
 ```
 
 需要 Python 3.10 或更新版本。打开新的 Codex 对话后可调用 `$standalone-optics`。也可以在仓库根目录直接运行内置示例。
+
+切瞳波前分解还需 SciPy。要同时运行优化器和测试，请在技能根目录执行 `python -m pip install -r requirements-optimize.txt`，再用 `python -B -m unittest discover -s tests` 复核。CUDA 测试需另备 CuPy 和可用的 GPU。
 
 ```powershell
 python scripts/standalone_optics.py --demo --out demo.json

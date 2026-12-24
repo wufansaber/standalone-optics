@@ -1,0 +1,18 @@
+{
+  "wavelength_nm": 550,
+  "object_index": 1,
+  "field_mm": 1.5,
+  "marginal_slope": 0.1,
+  "stop_z_mm": 82.64406779661017,
+  "image_z_mm": 165.3,
+  "surfaces": [
+    {"id":"S1","lens":"L1","group":"front","z_mm":39.32203389830509,
+     "curvature_mm_inv":0.025,"index_after":1.5,"aperture_radius_mm":9},
+    {"id":"S2","lens":"L1","group":"front","z_mm":43.32203389830509,
+     "curvature_mm_inv":-0.025,"index_after":1,"aperture_radius_mm":9},
+    {"id":"S3","lens":"L2","group":"rear","z_mm":121.96610169491525,
+     "curvature_mm_inv":0.025,"index_after":1.5,"aperture_radius_mm":9},
+    {"id":"S4","lens":"L2","group":"rear","z_mm":125.96610169491525,
+     "curvature_mm_inv":-0.025,"index_after":1,"aperture_radius_mm":9}
+  ]
+}

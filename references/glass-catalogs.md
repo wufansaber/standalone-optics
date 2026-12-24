@@ -25,13 +25,13 @@ SCHOTT 下载包的 HTTP 修改时间为 2026-02-06，但其 AGF 的目录头为
 
 ```powershell
 python scripts/update_glass_catalogs.py --list-sources
-python scripts/update_glass_catalogs.py --out "$env:USERPROFILE\.codex\skills\standalone-optics\local-data\glass-20261109"
+python scripts/update_glass_catalogs.py --out "$env:USERPROFILE/.codex/skills/standalone-optics/local-data/glass-20261109"
 ```
 
 默认取得三个标记为 `default_current` 的目录。需要 OHARA 全目录时显式选择：
 
 ```powershell
-python scripts/update_glass_catalogs.py --out "D:\optics-private\glass-with-history-20261109" --include-historical
+python scripts/update_glass_catalogs.py --out "local-data/glass-with-history-20261109" --include-historical
 ```
 
 也可用重复的 `--source` 指定来源 ID，例如 `--source ohara-current`。`--from-cache` 用已取得的原始下载包离线导入，仍会核对注册表中的包哈希和 AGF 哈希。缓存布局为 `<cache>/<source_id>/<archive_name>`；具体文件名见来源注册表。
@@ -43,7 +43,7 @@ python scripts/update_glass_catalogs.py --out "D:\optics-private\glass-with-hist
 可直接导入本机已有 AGF，不需要网络：
 
 ```powershell
-python scripts/glass_catalog.py import "D:\Zemax\Glasscat\SCHOTT.AGF" --index "D:\optics-private\local-glass\glass-index.json" --vendor SCHOTT
+python scripts/glass_catalog.py import "local-data/Glasscat/SCHOTT.AGF" --index "local-data/local-glass/glass-index.json" --vendor SCHOTT
 ```
 
 `import` 接受多个 AGF 路径或一个包含 AGF 的本地目录。只有精确的 `CDGM`、`SCHOTT`、`OHARA` 文件主名可提供默认厂商身份；任意重命名文件应显式给 `--vendor`，多厂商目录可用 `--metadata` 文件逐个声明。文件名里的年份不会自动变成经过验证的版本。
@@ -62,7 +62,7 @@ python scripts/glass_catalog.py import "D:\Zemax\Glasscat\SCHOTT.AGF" --index "D
 ```
 
 ```powershell
-python scripts/glass_catalog.py import "D:\Zemax\Glasscat\SCHOTT.AGF" --index "D:\optics-private\local-glass-v2\glass-index.json" --metadata "D:\optics-private\import-metadata.json"
+python scripts/glass_catalog.py import "local-data/Glasscat/SCHOTT.AGF" --index "local-data/local-glass-v2/glass-index.json" --metadata "local-data/import-metadata.json"
 ```
 
 手动指定 `default_current` 是用户的目录选择，不是“官方最新”证明。本地导入默认显示 `local_unverified_release`。只填写官网地址和版本说明，也不能证明本地字节对应该版本；只有明确的 AGF SHA-256 与核查元数据绑定，才显示对应的已声明官方版本匹配状态。`latest_verified` 还必须有明确的 `latest_verified_as_of`，且其含义只限于该日期；今天复制旧缓存或重新取得相同字节，不会把官网核查日推进到今天。
@@ -72,11 +72,11 @@ python scripts/glass_catalog.py import "D:\Zemax\Glasscat\SCHOTT.AGF" --index "D
 ## 查询与精确折射率
 
 ```powershell
-python scripts/glass_catalog.py list --index "D:\optics-private\glass\glass-index.json" --vendor OHARA --current-only
-python scripts/glass_catalog.py search BK7 --index "D:\optics-private\glass\glass-index.json" --vendor SCHOTT --current-only --eligible-only
-python scripts/glass_catalog.py search --index "D:\optics-private\glass\glass-index.json" --nd-min 1.45 --nd-max 1.65 --vd-min 50 --wavelength 0.355 --eligible-only --current-only
-python scripts/glass_catalog.py lookup N-BK7 --index "D:\optics-private\glass\glass-index.json" --vendor SCHOTT --current-only
-python scripts/glass_catalog.py index N-BK7 --index "D:\optics-private\glass\glass-index.json" --vendor SCHOTT --current-only --wavelength 0.5875618
+python scripts/glass_catalog.py list --index "local-data/glass/glass-index.json" --vendor OHARA --current-only
+python scripts/glass_catalog.py search BK7 --index "local-data/glass/glass-index.json" --vendor SCHOTT --current-only --eligible-only
+python scripts/glass_catalog.py search --index "local-data/glass/glass-index.json" --nd-min 1.45 --nd-max 1.65 --vd-min 50 --wavelength 0.355 --eligible-only --current-only
+python scripts/glass_catalog.py lookup N-BK7 --index "local-data/glass/glass-index.json" --vendor SCHOTT --current-only
+python scripts/glass_catalog.py index N-BK7 --index "local-data/glass/glass-index.json" --vendor SCHOTT --current-only --wavelength 0.5875618
 ```
 
 波长单位为 µm。`index` 返回原 AGF 公式计算的折射率及材料出处；`lookup` 返回目录元数据和警告，不以模糊匹配选取同名材料。
@@ -119,7 +119,7 @@ CDGM 202609 的 H-TK9，NM 写为 `nd=1.587166、Vd=75.902131`；同一文件 CD
 ```python
 from ai_zemax.standalone_glass_catalog import load_index
 
-catalog = load_index("D:/optics-private/glass/glass-index.json")
+catalog = load_index("local-data/glass/glass-index.json")
 record = catalog.lookup("N-BK7", vendor="SCHOTT", current_only=True)
 index_at_d = catalog.refractive_index("N-BK7", 0.5875618,
                                     vendor="SCHOTT", current_only=True)
@@ -144,7 +144,7 @@ CLI 可从 JSON 选择表执行同样的动作：
 ```
 
 ```powershell
-python scripts/glass_catalog.py prepare --index "D:\optics-private\glass\glass-index.json" --model input.json --selections material-selection.json --out material-variant.json
+python scripts/glass_catalog.py prepare --index "local-data/glass/glass-index.json" --model input.json --selections material-selection.json --out material-variant.json
 ```
 
 输入处方不覆盖。结果附每个已解析介质的厂商、目录 ID、快照 SHA、逐波长折射率和版本出处，去除旧的 `nominal_verification` 并标记须重新验收。换玻璃之后，先恢复组功率、共轭及通光，再优化像差并复核全部工程边界。材料库扩大不会自动放开项目的材料约束；例如固定只用 C79-80/CaF2 的 UV355 项目，仍须遵守该项目规则。

@@ -1,11 +1,15 @@
 ---
 name: standalone-optics
 metadata:
-  version: "1.1.1"
-description: Plan, initialize, optimize, and verify geometric imaging systems with project manufacturing boundaries including Optiwork manufacturing reviews and tolerance analysis (成像光学设计、初始结构、镜头优化、加工边界、实体避碰、独立光线追迹、波前、像差、同处方复核). Use for new designs, redesigns, or independent checks. The standalone backend handles supported coaxial sequential refractive models and finite-conjugate seed screening. Route other geometries to a compatible solver.
+  version: "1.2.0"
+description: Plan, initialize, optimize, and verify geometric imaging systems with project manufacturing boundaries including Optiwork manufacturing reviews and tolerance analysis (成像光学设计、初始结构、镜头优化、加工边界、实体避碰、独立光线追迹、波前、傅里叶面、正弦映射、赛德像差、切瞳 Zernike、同处方复核、可换筒镜、Zemax 多重结构). Use for new designs, redesigns, or independent checks. The standalone backend handles supported coaxial sequential refractive models and finite-conjugate seed screening. Route other geometries to a compatible solver.
 ---
 
 # 成像光学设计与独立验证
+
+按项目规定区分首装补偿、运行补偿和锁定基准。首装实测与调整只用于对应设备，冻结后各条件沿用该设定。运行时只执行获准的统一标定曲线，复核中不得逐工位重新选垫、调焦、去离焦或重配准。无首装标定记录时使用注明来源的固定基准，标为仿真筛查。
+
+接手已有光学设计、公差、装调卡或切边物镜时，先按[处方到装调公差的复核](references/prescription-tolerance.md)区分名义设计、初装标定和运行时固定像面。跨软件复核要检查光阑插入后的面号、逐点瞳面注册及失效样本。
 
 用 `python scripts/standalone_optics.py --version` 核对独立技能版本。复算同轴顺序折射系统的固定像面衍射 MTF 时，可按[Huygens 选项与采样验证](references/huygens-mtf.md)选择标量 Huygens、CPU 或 OpenCL GPU。
 
@@ -16,6 +20,10 @@ description: Plan, initialize, optimize, and verify geometric imaging systems wi
 同一镜筒采用平端隔圈时，把整组装配外径、延伸后玻璃边厚上限及厚度预算写入 `extended_edges`。按磨台前完整外径检查每片玻璃，再检查两面可由去料磨出的平台、倒角后剩余厚度和实际接触带。先重分配光焦度解决夹在两大片间的强负小片，再冻结镜片外径与隔圈。
 
 多色在同一像面合成或需跨通道定位时，按[多色共同像面的评价函数](references/shared-image-reference.md)保留谱间相对倾斜和离焦。使用 Optiwork OPDX 时，在实际提交优化的入口检查分组，重开后核对原生参考。验收时再复核全谱像点跨度及共像面的多色 S/T MTF。
+
+## 前组与像差分配
+
+核对傅里叶面、角度滤片或高 NA 前组时，按[前组与切瞳复核](references/fourier-pupil.md)分别检查实光线的轴上正弦映射和同一绝对方向的跨场漂移。用相同母处方做[逐面赛德预算](references/seidel-budget.md)，核对逐片、逐组抵消和实光线三次项。切瞳波前按同一参考保留原始有符号 OPD，Zernike 分解须计入非正交交叉项和拟合残差。
 
 ## 从规格建立和优化设计
 
@@ -29,6 +37,10 @@ description: Plan, initialize, optimize, and verify geometric imaging systems wi
 候选的接受和回退使用硬几何门槛，复核完整机械径向域和内部极值。用户要求全球面时，逐面锁定圆锥常数和全部非球面项为零。通光口径扩大后重新检查实体和支承域。原项目的 0.30 mm 空气隙、厚度分档和限定材料分别保留在原项目配置，跨项目按实际工艺选择。输出光学、名义几何、安装路径及制造验收各自的完成状态。
 
 使用加工配置按[加工边界](references/manufacturing-boundaries.md)核对生效限值。逐片、共享面及空气接口限制已执行，候选接受加入实际全路径包络检查；名义实体、有限采样通光和制造放行分别记录。历史问题和修复证据见[审查记录](references/manufacturing-audit-20261109.md)。
+
+## 高 NA 物镜与多重结构
+
+改 NA、共用物镜配多倍率筒镜、核查强负弯月片或排查 Zemax 多重结构叠图时，先读[高 NA 物镜设计与多重结构复核](references/uv266-multiconfiguration-review.md)。核对现行验收口径、固定像面与获准的运行补偿、全外径实体间隙、重开后的实际配置和布局选择。
 
 ## 优化算法与案例策略
 
@@ -54,7 +66,9 @@ description: Plan, initialize, optimize, and verify geometric imaging systems wi
 2. 核对顺序、同轴、折射模型是否可由脚本表达。固定材料或每波长折射率、曲面顶点与面型、孔径光阑、像面、物方发射条件和波长。遇到坐标断点、镜面反射、非顺序部件或其他未实现的面型时，先说明对应系统超出当前验证范围。
 3. 运行脚本的 `--help` 查看参数。用 `--aberrations` 输出常用几何像差，用 `--mtf` 输出 MTF，追加 `--mtf-all-waves` 得到单色曲线。用 `--plot-dir` 导出各视场的点阵图和扇形图。`--model` 接受受支持的文本 ZMX 或中性处方 JSON。ZMX 需要 `--glass-dir` 指向用户自己的 AGF 目录。逐波长逐视场检查波前、光斑、焦点、失败光线面号和实际采样数。
 4. 做同处方对照时，先比像面截点和方向，再比同一采样下的 RMS 波前与光斑。分别报告原始 OPD 和对齐符号、活塞、倾斜后的差值。T/S 焦面和场曲必须使用同一评价定义。
-5. 默认拦截负传播段。用户要复现带符号的 Zemax 计算时，可用 `--allow-signed-segments` 并报告最短路径、目标面和 `signed_comparison_only`。把数值复现结论与实体间隙分开。检查 MTF 的方法字段、频率范围、采样收敛和输出警告，按相同频率、参考位置与坐标约定对比曲线。偏振和公差使用各自的独立验证。
+5. 使用 ZOS-API 读项目副本时，检查系统错误状态、材料名和各工作波长的实际折射率，再对照物高、像面主光线与有符号倍率。缺库时用项目提供的 AGF 核对，保护已有同名目录。温度字段全零时先标记热光数据待核，另有可靠系数才增加带来源、温区和折射率基准的热光分支。
+6. 输出给暗场检测仿真时，逐路保留实际切边掩模、局部坐标轴、方向余弦、同一参考球下的有符号 OPD 和无效光线。先核对中心光线、通光角缝和边路外缘，再比较逐场波前。截断拟合在实际通光域回算残差。共用补偿器时，本台所有工况用同一个首装锁定位置复核全部约束视场，保留未补偿通道。去倾斜的结果对应像点已重对准，不能同时代表固定像元的漂移影响。
+7. 默认拦截负传播段。用户要复现带符号的 Zemax 计算时，可用 `--allow-signed-segments` 并报告最短路径、目标面和 `signed_comparison_only`。把数值复现结论与实体间隙分开。检查 MTF 的方法字段、频率范围、采样收敛和输出警告，按相同频率、参考位置与坐标约定对比曲线。偏振和公差使用各自的独立验证。
 
 ## 内置初始结构和粗筛
 
@@ -81,6 +95,6 @@ description: Plan, initialize, optimize, and verify geometric imaging systems wi
 
 面向制造接纳的自动优化先建立可执行的项目加工配置，再搜索像质；每个候选、局部步长和最终导出处方都执行同一硬门槛。按[自动优化加工约束与后审](references/automatic-manufacturing-review.md)核查实际OD、全径厚度/最短薄壁、间隙与公差预算、曲面与材料、支承和补偿器。未声明或求解器不能执行的条件保留为未完成，不能靠降低检查口径、删除约束或改用另一工具绕过。缺少制造资料时仍可运行明确标记的光学探索与排序，但不称为可加工设计。
 
-优化结束后独立重开最终文件，审核可加工性与光学/结构合理性，列出实际值、限值、余量、最坏位置及缺项；不以总MF下降、名义像差达标或粗采样几何检查替代后审。发现违反条件则拒绝候选并修复/重新优化。按项目要求进行公差灵敏度和Monte Carlo，报告补偿行程、全部失败样本与良率分母。用户指定计算软件时，优化、审核及公差计算沿用该软件/API；不支持的物理量明确报告，不能静默换后端。
+优化结束后独立重开最终文件，审核可加工性与光学/结构合理性，列出实际值、限值、余量、最坏位置及缺项；不以总MF下降、名义像差达标或粗采样几何检查替代后审。发现违反条件则拒绝候选并修复/重新优化。按项目要求进行公差灵敏度和组合复核。单台用实测配片和区间扫描。采用 Monte Carlo 时报告补偿行程、全部失败样本与统计分母。用户指定计算软件时，优化、审核及公差计算沿用该软件/API；不支持的物理量明确报告，不能静默换后端。
 
 用户指定计算软件/API时，计算、优化及验证沿用该软件/API；不能用技能默认脚本静默替代。对照时保留采样、参考及制造状态的实际差异。
